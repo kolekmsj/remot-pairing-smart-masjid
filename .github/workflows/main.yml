@@ -10,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,13 +31,40 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Siapkan resource ikon & bersihkan roundIcon
+        run: |
+          if [ -f "app/src/main/AndroidManifest.xml" ]; then
+            sed -i 's/android:roundIcon="@mipmap\/ic_launcher_round"//g' app/src/main/AndroidManifest.xml
+          fi
+
+          for dir in app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              if [ -f "$dir/ic_launcher.png" ] && [ ! -f "$dir/ic_launcher_round.png" ]; then
+                cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              elif [ -f "$dir/ic_launcher.webp" ] && [ ! -f "$dir/ic_launcher_round.webp" ]; then
+                cp "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
+              fi
+            fi
+          done
+
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Remote-SmartMasjid.apk
+          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::APK debug tidak ditemukan"
+            exit 1
+          fi
+          cp "$APK_PATH" dist/Remote-SmartMasjid.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
