@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'id.jammasjid.remote'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'id.jammasjid.remote'
+        minSdk 23
+        targetSdk 35
+        def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+        versionCode 10 + build
+        versionName "1.0.${build}"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
