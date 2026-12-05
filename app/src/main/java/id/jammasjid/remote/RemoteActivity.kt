@@ -1,8 +1,12 @@
 package id.jammasjid.remote
 
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
@@ -17,15 +21,65 @@ class RemoteActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_remote)
 
-        val etUrl = findViewById<EditText>(R.id.etTvUrl)
-        val etPin = findViewById<EditText>(R.id.etPin)
-        val btnPair = findViewById<Button>(R.id.btnPair)
-        val tvStatus = findViewById<TextView>(R.id.tvStatus)
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B192C"))
+        }
 
-        etUrl.setText("http://192.168.127.13:8081/remot")
-        etPin.setText("1234")
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 36, 36, 36)
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = "Remote Pairing Smart Masjid"
+            setTextColor(Color.WHITE)
+            textSize = 22f
+        }
+
+        val etUrl = EditText(this).apply {
+            hint = "http://192.168.127.13:8081/remot"
+            setText("http://192.168.127.13:8081/remot")
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            setBackgroundColor(Color.parseColor("#13294B"))
+            setPadding(24, 20, 24, 20)
+        }
+
+        val etPin = EditText(this).apply {
+            hint = "PIN Pairing (1234)"
+            setText("1234")
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            setBackgroundColor(Color.parseColor("#13294B"))
+            setPadding(24, 20, 24, 20)
+        }
+
+        val btnPair = Button(this).apply {
+            text = "Hubungkan & Pairing"
+            setBackgroundColor(Color.parseColor("#FACC15"))
+            setTextColor(Color.parseColor("#0F172A"))
+        }
+
+        val tvStatus = TextView(this).apply {
+            text = "Belum terhubung. Masukkan IP TV dan PIN, lalu tekan Hubungkan & Pairing."
+            setTextColor(Color.parseColor("#E2E8F0"))
+            textSize = 15f
+            setPadding(16, 24, 16, 16)
+        }
+
+        root.addView(tvTitle)
+        addSpacer(root, 20)
+        root.addView(etUrl)
+        addSpacer(root, 14)
+        root.addView(etPin)
+        addSpacer(root, 18)
+        root.addView(btnPair)
+        addSpacer(root, 18)
+        root.addView(tvStatus)
+
+        scroll.addView(root)
+        setContentView(scroll)
 
         btnPair.setOnClickListener {
             val rawUrl = etUrl.text.toString().trim()
@@ -43,6 +97,17 @@ class RemoteActivity : AppCompatActivity() {
         }
     }
 
+    private fun addSpacer(parent: LinearLayout, heightDp: Int) {
+        val density = resources.displayMetrics.density
+        val spacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (heightDp * density).toInt()
+            )
+        }
+        parent.addView(spacer)
+    }
+
     private fun normalizeBaseUrl(input: String): String {
         var url = if (input.startsWith("http://") || input.startsWith("https://")) input else "http://$input"
         url = url.trimEnd('/')
@@ -58,7 +123,6 @@ class RemoteActivity : AppCompatActivity() {
 
     private fun connectAndPair(baseUrl: String, pin: String): String {
         return try {
-            // Cek endpoint /remot terlebih dahulu
             val remotConn = (URL("$baseUrl/remot").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 4000
@@ -71,7 +135,6 @@ class RemoteActivity : AppCompatActivity() {
                 return "Endpoint /remot merespons HTTP $remotCode. Pastikan Jam Masjid Digital aktif di $baseUrl"
             }
 
-            // Kirim PIN pairing ke /api/pair
             val encodedPin = URLEncoder.encode(pin, "UTF-8")
             val pairConn = (URL("$baseUrl/api/pair?pin=$encodedPin").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
